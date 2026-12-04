@@ -1,0 +1,852 @@
+% =====================================================================
+%  Proyecto final - Sistemas Embebidos
+%  Misma estructura que el reporte de la Práctica 4.
+%
+%  Lo que sale en ROJO es lo que falta: borra cada \escribe{...} y pon
+%  tu texto en su lugar. Cada \pend es un dato que falta medir.
+%  Tablas, ecuaciones, figuras y referencias ya están listas.
+%  Las imágenes van en la carpeta figuras/ (si falta una, sale un recuadro).
+% =====================================================================
+\documentclass{article}
+\usepackage[spanish,activeacute]{babel}
+\usepackage[utf8]{inputenc} % Acentos
+\usepackage{amsmath,amsfonts,amssymb,amstext,amsthm,amscd}
+\usepackage{latexsym}
+\usepackage{graphicx}
+\usepackage{subfig}
+\usepackage{float}
+\usepackage{dcolumn}
+\usepackage{bm}
+\usepackage{here}
+\usepackage{fancyhdr}
+\usepackage{multicol}
+\usepackage[hyphens]{url} % Para usar \url{} (con cortes en guiones)
+\usepackage{booktabs} % \toprule, \midrule, \bottomrule
+\usepackage{array}    % columnas p{} alineadas
+\usepackage{xcolor}   % texto pendiente en rojo
+
+\setlength{\headheight}{15.2pt}
+\usepackage[paperwidth=8.5in, paperheight=11.0in, top=1.0in, bottom=1.0in, left=1.0in, right=1.0in]{geometry}
+
+\pagestyle{fancyplain}
+\fancyhead[LE,RO]{Proyecto final, Estacionamiento hospitalario con FPGA}
+\fancyhead[CE,CO]{}
+\fancyhead[RE,LO]{O26-LRT3032-2}
+\fancyfoot[LE,RO]{\thepage}
+\fancyfoot[CE,CO]{}
+\fancyfoot[RE,LO]{}
+
+\def\v#1{{\bf#1}}
+\def\be{\begin{equation}}
+\def\ee{\end{equation}}
+\def\bea{\begin{eqnarray}}
+\def\eea{\end{eqnarray}}
+\def\va#1{\overrightarrow{#1}}
+
+\usepackage{scalerel,stackengine}
+\stackMath
+\newcommand\reallywidehat[1]{%
+\savestack{\tmpbox}{\stretchto{%
+  \scaleto{%
+    \scalerel*[\widthof{\ensuremath{#1}}]{\kern-.6pt\bigwedge\kern-.6pt}%
+    {\rule[-\textheight/2]{1ex}{\textheight}}%
+  }{\textheight}%
+}{0.5ex}}%
+\stackon[1pt]{#1}{\tmpbox}%
+}
+\def\rwhat#1{\reallywidehat{#1}}
+\def\rwhatv#1{\reallywidehat{{\bf #1}}}
+
+% ---------- ayudas de la plantilla (bórralas cuando ya no se usen) ----------
+\newcommand{\escribe}[1]{\textcolor{red}{\textit{[Escribe aquí: #1]}}}
+\newcommand{\pend}{\textcolor{red}{??}}
+\newcommand{\figura}[2]{%
+  \IfFileExists{#1}{\includegraphics[width=#2]{#1}}%
+  {\fbox{\parbox[c][3cm][c]{0.9#2}{\centering\small Falta la imagen:\\ \texttt{\detokenize{#1}}}}}}
+
+\begin{document}
+
+\fancypagestyle{plain}{
+   	\renewcommand{\headrulewidth}{1pt}
+   	\renewcommand{\footrulewidth}{1pt}
+}
+
+\renewcommand{\footrulewidth}{1pt}
+\renewcommand{\tablename}{Tabla}
+
+\title{Proyecto final: Sistema de control de accesos y disponibilidad para un estacionamiento hospitalario basado en FPGA \\ \small}
+\author{\small{Alejandra Padilla Vazquez\footnote{186584; alejandra.padillavz@udlap.mx}}, \small{Sofia Castro Ramon\footnote{184672;sofia.castrorn@udlap.mx}}\\
+\small{Universidad de las Américas Puebla}}
+\date{\small{\today}}
+
+\maketitle
+
+\begin{abstract}
+
+\escribe{resumen de 150 a 250 palabras: problema, sistema propuesto con la FPGA DE10-Lite como núcleo, cómo se implementó (módulos en Verilog, máquinas de estados, UART a 115200 baudios, ESP32 y app), resultados con números (17 escenarios simulados sin errores, prototipo funcionando, layout de 0.111 mm$^2$ con DRC 0 y LVS limpio) y trabajo futuro. Escríbelo al final.}
+
+{\it Keywords:} FPGA, DE10-Lite, estacionamiento inteligente,
+máquinas de estados, UART, ESP32, hospital.
+\end{abstract}
+
+\begin{multicols}{2}
+
+\section*{Objetivo y metas específicas}\label{Objetivo}
+
+\escribe{objetivo general: diseñar e implementar en una FPGA un sistema que controle la disponibilidad y el acceso a los cajones de un estacionamiento hospitalario, con reservas desde una app y prioridad para ambulancias.}
+
+\escribe{metas específicas (adapta las de la guía): detección y conteo, LED RGB por estado, reserva de 30 s, verificación y alerta, prioridad de ambulancias, comunicación con la app, simulación y layout.}
+
+\section*{Introducción}\label{Introduccion}
+
+\escribe{el problema con datos y su cita: tiempo perdido buscando lugar \cite{inrix}, estrés en visitas al hospital \cite{which}, citas perdidas por falta de lugar \cite{vumc}; por qué importa más en un hospital y por qué los lugares de ambulancia no deben invadirse.}
+
+\escribe{la propuesta en general y el alcance: prototipo de 4 cajones en protoboard, sin pluma, identificación desde la app, red WiFi local. Menciona que el estacionamiento inteligente es un área estudiada \cite{lin,fahim}.}
+
+\section{Estado del arte}\label{Estado}
+
+\escribe{un párrafo por grupo de soluciones existentes: guiado comercial con LED por lugar \cite{indect}, apps de reserva \cite{spothero}, lectura de placas en hospitales \cite{ouh,skidata}, trabajos académicos con FPGA \cite{kaur,nathan,vinod}, IoT con app \cite{almamun} y lectura de placas con ESP32-CAM \cite{farfan}. Termina explicando la originalidad con la Tabla \ref{tab:comparativa} (está en la sección de resultados).}
+
+% ==========================================
+% MARCO TEORICO
+% ==========================================
+\section{Marco teórico}
+
+\subsection{Arquitectura FPGA y reloj}
+
+\escribe{qué es una FPGA, la DE10-Lite con la MAX 10 \cite{terasic} y por qué su paralelismo sirve para controlar varios cajones a la vez.}
+
+\begin{equation}
+T_{clk}=\frac{1}{f_{clk}}=\frac{1}{50\times10^6}=20\text{ ns}
+\label{eq:reloj}
+\end{equation}
+
+\subsection{Comunicación serial UART}
+
+\escribe{UART 8N1 entre la FPGA y el ESP32: un bit de inicio, ocho de datos, uno de paro, sin paridad, a 115200 baudios.}
+
+\begin{equation}
+T_{bit}=\frac{1}{B}=\frac{1}{115\,200}\approx8.68\ \mu s
+\label{eq:bit}
+\end{equation}
+
+\begin{equation}
+T_{trama}=10\,T_{bit}\approx86.8\ \mu s
+\label{eq:trama}
+\end{equation}
+
+\begin{equation}
+V_{efectiva}=115\,200\left(\frac{8}{10}\right)=92\,160\text{ bits/s}
+\end{equation}
+
+\escribe{interpreta: equivale a 11\,520 bytes de información por segundo.}
+
+\subsection{Divisor de baudios}
+
+\begin{equation}
+N=\frac{f_{clk}}{B}=\frac{50\,000\,000}{115\,200}=434.03\;\rightarrow\;N=434
+\label{eq:divisor}
+\end{equation}
+
+\begin{equation}
+B_{real}=\frac{50\,000\,000}{434}\approx115\,207.37\text{ baudios}
+\end{equation}
+
+\begin{equation}
+E_B=\frac{|115\,207.37-115\,200|}{115\,200}\times100\approx0.0064\%
+\end{equation}
+
+\escribe{explica que el receptor espera medio bit (217 ciclos) para confirmar el bit de inicio y luego muestrea cada 434 ciclos a la mitad de cada bit.}
+
+\subsection{Sincronización y filtrado de entradas}
+
+\escribe{por qué una entrada externa necesita dos flip-flops sincronizadores (metaestabilidad) y un filtro que solo acepta cambios estables.}
+
+\begin{equation}
+N_{filtro}=f_{clk}\,t_{filtro}=(50\times10^6)(0.05)=2\,500\,000
+\label{eq:filtro}
+\end{equation}
+
+\subsection{Base de tiempo}
+
+\begin{equation}
+N_{8Hz}=\frac{f_{clk}}{8}=6\,250\,000\text{ ciclos}
+\label{eq:base}
+\end{equation}
+
+\escribe{cómo un contador de 3 bits sobre esa base da el pulso de 1 s (8 pulsos) y los parpadeos de 4 Hz y 1 Hz.}
+
+\subsection{Máquinas de estados finitos}
+
+\begin{equation}
+S_{k+1}=f(S_k,X_k)
+\label{eq:fsm}
+\end{equation}
+
+\begin{equation}
+Y_k=g(S_k)
+\label{eq:moore}
+\end{equation}
+
+\escribe{define $S_k$, $X_k$ y $Y_k$; explica que el color del LED depende solo del estado (máquina de Moore).}
+
+\subsection{Sensor infrarrojo TCRT5000}
+
+\escribe{cómo funciona el TCRT5000 \cite{tcrt5000}: LED infrarrojo y fototransistor; con un objeto cerca, la luz rebota, el fototransistor conduce y la salida baja (activa en bajo, con pull-up de 10 k$\Omega$).}
+
+\begin{equation}
+I_{F}=\frac{V_{cc}-V_{F}}{R}=\frac{3.3-1.2}{150}\approx14\text{ mA}
+\label{eq:ir}
+\end{equation}
+
+\subsection{LED RGB de ánodo común}
+
+\escribe{el ánodo va a 3.3 V y cada color enciende cuando la FPGA pone su pin en 0; valores típicos de caída de voltaje.}
+
+\begin{equation}
+I_{R}=\frac{3.3-2.0}{220}\approx5.9\text{ mA}
+\end{equation}
+
+\begin{equation}
+I_{G,B}=\frac{3.3-3.0}{100}=3\text{ mA}
+\end{equation}
+
+\subsection{ESP32 como puente WiFi}
+
+\escribe{el ESP32 \cite{esp32} crea su propia red (punto de acceso), atiende a la app por HTTP y traduce sus acciones a comandos UART para la FPGA; no toma decisiones. La app se hizo en MIT App Inventor \cite{appinventor}.}
+
+\section*{Materiales y equipos}\label{Materiales}
+
+Para el desarrollo del proyecto se utilizaron los siguientes materiales, equipos y herramientas de software:
+
+\begin{itemize}
+    \item Tarjeta FPGA DE10-Lite (MAX 10, 10M50DAF484C7G).
+    \item Módulo ESP32 DevKit.
+    \item 6 sensores infrarrojos TCRT5000.
+    \item 4 LEDs RGB de ánodo común.
+    \item Resistencias: 6 de 150 $\Omega$, 6 de 10 k$\Omega$, 4 de 220 $\Omega$ y 8 de 100 $\Omega$.
+    \item 2 protoboards y cables Dupont.
+    \item Cables USB para la FPGA y el ESP32.
+    \item Celular Android.
+    \item Multímetro y fuente Rigol DP832.
+    \item Quartus Prime Lite \pend{} (versión) para síntesis y programación.
+    \item Active-HDL para la simulación.
+    \item Arduino IDE para el ESP32.
+    \item MIT App Inventor para la app.
+    \item Máquina virtual Ubuntu con OpenLane 1.1.1, PDK SKY130 y Magic para el layout.
+\end{itemize}
+
+\section{Metodología}
+
+\subsection{Diseño general del sistema}
+
+\escribe{describe la Figura \ref{fig:arquitectura}. El sistema tiene 3 partes: (1) sensores TCRT5000 y LEDs RGB en el estacionamiento; (2) la FPGA, que toma todas las decisiones; (3) el ESP32 con la app, que solo sirve de puente WiFi. Flujo de ida: app $\rightarrow$ WiFi $\rightarrow$ ESP32 $\rightarrow$ UART $\rightarrow$ FPGA. Flujo de vuelta: FPGA $\rightarrow$ mensajes $\rightarrow$ ESP32 $\rightarrow$ la app consulta cada 1 s.}
+
+\end{multicols}
+
+\begin{figure}[H]
+\centering
+\figura{figuras/fig1_arquitectura.png}{0.9\textwidth}
+\caption{Arquitectura del sistema. Toda la lógica de decisión está dentro de la FPGA; el ESP32 solo sirve de puente WiFi hacia la app.}
+\label{fig:arquitectura}
+\end{figure}
+
+\begin{multicols}{2}
+
+\escribe{argumenta con la Tabla \ref{tab:funciones} que la FPGA hace la función principal: 8 de 11 funciones y todas las decisiones; sin el ESP32, el sistema sigue funcionando con switches y KEY1.}
+
+\begin{table}[H]
+\centering
+\small
+\caption{Distribución de funciones del sistema.}
+\label{tab:funciones}
+\begin{tabular}{>{\raggedright}p{5.2cm}>{\raggedright\arraybackslash}p{1.6cm}}
+\toprule
+\textbf{Función} & \textbf{Dónde}\\
+\midrule
+Adquisición, sincronización y filtrado de 6 sensores & FPGA\\
+Conteo de entradas y salidas & FPGA\\
+Estado de cada cajón (FSM) & FPGA\\
+Reglas de reserva y rechazos & FPGA\\
+Temporizadores de 30 s y 10 s & FPGA\\
+Verificación del vehículo y alertas & FPGA\\
+LEDs RGB, displays y LEDs & FPGA\\
+Protocolo UART completo & FPGA\\
+Red WiFi y servidor HTTP & ESP32\\
+Registro de placas y datos & ESP32\\
+Pantalla para el usuario & App\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Hardware y conexiones}
+
+\escribe{describe la Figura \ref{fig:esquematico} y la Tabla \ref{tab:pines}: 6 sensores TCRT5000 (4 cajones, entrada y salida) activos en bajo; UART cruzado con el ESP32 (TX con RX); LEDs RGB de ánodo común, donde un 0 enciende el color y por eso \texttt{ANODO\_COMUN = 1}; alimentación de 3.3 V y tierra común entre FPGA y ESP32. En la tarjeta: KEY0 es reset, HEX5 muestra lugares libres, HEX4 autos dentro y HEX1--HEX0 los segundos de la reserva.}
+
+\begin{table}[H]
+\centering
+\small
+\caption{Conexiones al header JP1 de la DE10-Lite.}
+\label{tab:pines}
+\begin{tabular}{>{\raggedright}p{3.6cm}>{\raggedright\arraybackslash}p{3.2cm}}
+\toprule
+\textbf{Señal} & \textbf{Pin JP1}\\
+\midrule
+Sensores C1, C2, C3, C4 & 1, 2, 3, 4\\
+Sensores de entrada y salida & 5, 6\\
+UART RX (desde ESP32 GPIO17) & 7\\
+UART TX (hacia ESP32 GPIO16) & 8\\
+LED C1 (R, G, B) & 13, 14, 15\\
+LED C2 (R, G, B) & 16, 17, 18\\
+LED C3 (R, G, B) & 19, 20, 21\\
+LED C4 (R, G, B) & 22, 23, 24\\
+3.3 V / GND & 29 / 12\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\end{multicols}
+
+\begin{figure}[H]
+\centering
+\figura{figuras/fig3_esquematico.png}{\textwidth}
+\caption{Esquemático de conexiones en protoboard: sensores TCRT5000, LEDs RGB de ánodo común y enlace UART con el ESP32.}
+\label{fig:esquematico}
+\end{figure}
+
+\begin{multicols}{2}
+
+\subsection{Módulos en Verilog}
+
+\escribe{explica la Tabla \ref{tab:modulos}: son 12 módulos y \texttt{sistema\_principal} los conecta; \texttt{estado\_cajon} se usa 4 veces (uno por cajón); los tiempos se cambian con parámetros: 30 s de reserva, 10 s de verificación y 50 ms de filtro de los sensores.}
+
+\begin{table}[H]
+\centering
+\footnotesize
+\caption{Módulos desarrollados en Verilog HDL.}
+\label{tab:modulos}
+\begin{tabular}{>{\raggedright}p{3.4cm}>{\raggedright}p{2.6cm}>{\raggedleft\arraybackslash}p{0.7cm}}
+\toprule
+\textbf{Módulo} & \textbf{Función} & \textbf{Lín.}\\
+\midrule
+\texttt{sistema\_principal} & Top, base de tiempo, reset y displays & 333\\
+\texttt{generador\_mensajes} & Mensajes a la app & 201\\
+\texttt{uart\_rx\_tx} & UART 8N1, 115200 & 127\\
+\texttt{estado\_cajon} & FSM de cada cajón & 110\\
+\texttt{decodificador\_comandos} & Comandos R, C, V, K, S & 107\\
+\texttt{control\_reservas} & Acepta o rechaza & 91\\
+\texttt{sensor\_cajon} & Sincronizador y filtro & 45\\
+\texttt{verificador\_acceso} & Compara IDs & 40\\
+\texttt{decodificador\_7seg} & Displays & 32\\
+\texttt{control\_led\_rgb} & Color del LED & 29\\
+\texttt{contador\_bidireccional} & Autos dentro y libres & 28\\
+\texttt{temporizador\_30s} & Cuenta regresiva & 24\\
+\midrule
+Total & & 1167\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Implementación de la máquina de estados del cajón}
+
+\escribe{explica la Tabla \ref{tab:estados} y la Figura \ref{fig:fsm}: 5 estados guardados en 3 bits. Con R se aparta y corren 30 s; si el sensor detecta un auto pasa a Verificando y los 30 s se pausan; con el ID correcto o FF (ambulancia) pasa a Ocupado; con un ID distinto o 10 s sin identificarse pasa a Alerta; con K (seguridad atendió) pasa a Ocupado; cuando el auto se va regresa a Disponible. El C4 usa el mismo módulo con \texttt{EXCLUSIVO\_AMBULANCIA = 1}: no se puede apartar, su LED es azul y todo auto que llega debe identificarse.}
+
+\begin{table}[H]
+\centering
+\small
+\caption{Estados de \texttt{estado\_cajon}.}
+\label{tab:estados}
+\begin{tabular}{c>{\raggedright}p{2.4cm}>{\raggedright\arraybackslash}p{3.5cm}}
+\toprule
+\textbf{Valor} & \textbf{Estado} & \textbf{LED y significado}\\
+\midrule
+0 & DISPONIBLE & Verde (C4 azul): libre\\
+1 & RESERVADO & Amarillo: apartado, corren 30 s\\
+2 & VERIFICANDO & Amarillo parpadeando: espera identificación 10 s\\
+3 & OCUPADO & Rojo: auto autorizado\\
+4 & ALERTA & Rojo parpadeando: auto no autorizado\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\end{multicols}
+
+\begin{figure}[H]
+\centering
+\figura{figuras/fig2_maquina_estados.png}{0.85\textwidth}
+\caption{Diagrama de estados de cada cajón (\texttt{estado\_cajon}). La línea punteada solo aplica al cajón C4, exclusivo de ambulancias: todo auto que llega debe identificarse y, si se va antes de hacerlo, el cajón regresa a Disponible.}
+\label{fig:fsm}
+\end{figure}
+
+\begin{multicols}{2}
+
+\subsection{Reglas de reserva y verificación}
+
+\escribe{\texttt{control\_reservas} acepta o rechaza cada solicitud con los códigos de la Tabla \ref{tab:rechazos} y la FPGA le avisa a la app con el mensaje X. \texttt{verificador\_acceso} compara el ID que llega con el del titular de la reserva o con FF (ambulancia).}
+
+\begin{table}[H]
+\centering
+\small
+\caption{Motivos de rechazo de una solicitud.}
+\label{tab:rechazos}
+\begin{tabular}{c>{\raggedright\arraybackslash}p{6.0cm}}
+\toprule
+\textbf{Código} & \textbf{Motivo}\\
+\midrule
+I & Cajón o ID inválido\\
+B & Cajón exclusivo de ambulancias\\
+O & El cajón no está libre\\
+U & El usuario ya tiene otra reserva\\
+C & Solo el titular cancela, y solo si sigue apartado\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Implementación de la comunicación UART}
+
+\escribe{presenta la Tabla \ref{tab:protocolo} y luego explica cada diagrama con un párrafo corto.}
+
+\begin{table}[H]
+\centering
+\small
+\caption{Protocolo entre la app y la FPGA.}
+\label{tab:protocolo}
+\begin{tabular}{>{\raggedright}p{1.9cm}>{\raggedright}p{1.5cm}>{\raggedright\arraybackslash}p{3.2cm}}
+\toprule
+\textbf{Dirección} & \textbf{Mensaje} & \textbf{Significado}\\
+\midrule
+App$\rightarrow$FPGA & \texttt{R k hh} & Apartar cajón k para el usuario hh\\
+App$\rightarrow$FPGA & \texttt{C k hh} & Cancelar\\
+App$\rightarrow$FPGA & \texttt{V k hh} & Identificarse (``Ya llegué'')\\
+App$\rightarrow$FPGA & \texttt{K k} & Seguridad atendió la alerta\\
+App$\rightarrow$FPGA & \texttt{S} & Pedir el estado completo\\
+FPGA$\rightarrow$App & \texttt{E k s hh} & Cambio de estado\\
+FPGA$\rightarrow$App & \texttt{A k hh} & Alerta con el infractor\\
+FPGA$\rightarrow$App & \texttt{T k dd} & Segundos restantes\\
+FPGA$\rightarrow$App & \texttt{X k m} & Rechazo y motivo\\
+FPGA$\rightarrow$App & \texttt{P o d} & Autos dentro y libres\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\escribe{Figura \ref{fig:fsm_uart}. Receptor: espera a que la línea baje a 0; a los 217 ciclos (medio bit) revisa si sigue en 0, si ya está en 1 era ruido; toma 8 bits, uno cada 434 ciclos en el centro del bit, empezando por el LSB; revisa el bit de paro y avisa con \texttt{rx\_valido}. Transmisor: manda 10 bits por byte (inicio, 8 datos y paro) y avisa con \texttt{tx\_ocupado} mientras transmite.}
+
+\escribe{Figura \ref{fig:fsm_decodificador}. Avanza un estado por cada carácter: R, C y V llevan cajón y dos dígitos hex; K solo lleva cajón; S no lleva nada. Un carácter inválido descarta el comando; nada se ejecuta hasta que llega el salto de línea; el \texttt{\textbackslash r} se ignora para que funcione el \texttt{Serial.println()} del ESP32.}
+
+\escribe{Figura \ref{fig:fsm_generador}. Cada evento levanta una bandera pendiente; se envía primero lo más urgente (X, A, E, P, T); se manda byte por byte esperando a que el UART tome cada byte (\texttt{tx\_ocupado = 1}) y termine de enviarlo antes del siguiente.}
+
+\end{multicols}
+
+\begin{figure}[H]
+\centering
+\figura{figuras/fig8_fsm_uart.png}{0.85\textwidth}
+\caption{Máquinas de estado del módulo \texttt{uart\_rx\_tx} a 115\,200 baudios y 50 MHz (434 ciclos por bit). a) El receptor confirma el bit de inicio a la mitad del bit y muestrea cada bit en su centro. b) El transmisor envía 10 bits por byte.}
+\label{fig:fsm_uart}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\figura{figuras/fig9_fsm_decodificador.png}{0.85\textwidth}
+\caption{Máquina de estados de \texttt{decodificador\_comandos}. Avanza un estado por cada carácter recibido y solo ejecuta el comando al llegar el salto de línea; el retorno de carro (\texttt{\textbackslash r}) se ignora.}
+\label{fig:fsm_decodificador}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\figura{figuras/fig10_fsm_generador.png}{0.75\textwidth}
+\caption{Máquina de estados de \texttt{generador\_mensajes}. Cada evento levanta una bandera pendiente y, cuando el UART está libre, se envía byte por byte el mensaje de mayor prioridad.}
+\label{fig:fsm_generador}
+\end{figure}
+
+\begin{multicols}{2}
+
+\subsection{ESP32 y aplicación}
+
+\escribe{el ESP32 crea su propia red WiFi ``Estacionamiento-Hospital'' con la dirección 192.168.4.1; tiene dos rutas: \texttt{/api/app/estado} (consultar) y \texttt{/api/app/accion} (mandar comandos); guarda los vehículos registrados en su memoria flash y habla con la FPGA por UART2 a 115200. La app (MIT App Inventor) tiene registro, botones por cajón, consulta cada 1 s y un panel de seguridad. Si tomas captura de la app, quita el \% de las líneas de la figura de abajo.}
+
+% Captura de la app (opcional): sube figuras/fig_app.png y quita los % de estas 6 líneas
+%\begin{figure}[H]
+%\centering
+%\figura{figuras/fig_app.png}{0.6\linewidth}
+%\caption{Pantalla de la app en MIT App Inventor.}
+%\label{fig:app}
+%\end{figure}
+
+\subsection{Integración y compilación en Quartus Prime}
+
+\escribe{el módulo principal es \texttt{sistema\_principal}; los pines se asignaron con el script \texttt{pines\_DE10\_Lite.tcl}; se compiló y se programó con el archivo \texttt{.pof}, que queda grabado aunque se apague la tarjeta. La Figura \ref{fig:quartus} es la captura del RTL Viewer (Tools $\rightarrow$ Netlist Viewers $\rightarrow$ RTL Viewer).}
+
+\begin{figure}[H]
+    \centering
+    \figura{figuras/fig_quartus_rtl.png}{\linewidth}
+    \caption{\escribe{pie de la captura del RTL Viewer de Quartus.}}
+    \label{fig:quartus}
+\end{figure}
+
+\subsection{Repositorio}
+
+Todo el código, los archivos del proyecto y las evidencias están en: \url{https://github.com/USUARIO/estacionamiento-hospitalario-fpga} \escribe{cambia USUARIO por el tuyo.}
+
+% ==========================================
+% CASOS DE ESTUDIO
+% ==========================================
+\section{Casos de estudio}
+
+\escribe{la estrategia de evaluación: simulación autoverificable con reloj escalado (1 s simulado = 4000 ciclos) en la Tabla \ref{tab:simulacion} y pruebas físicas grabadas en la Tabla \ref{tab:fisicas}; por qué estos casos cubren todas las transiciones, los rechazos y los casos límite.}
+
+\begin{table}[H]
+\centering
+\footnotesize
+\caption{Escenarios del testbench (40 comprobaciones).}
+\label{tab:simulacion}
+\begin{tabular}{r>{\raggedright}p{3.3cm}>{\raggedright\arraybackslash}p{3.0cm}}
+\toprule
+\textbf{\#} & \textbf{Escenario} & \textbf{Resultado esperado}\\
+\midrule
+1 & 05 aparta C1 & C1 apartado, LED amarillo\\
+2 & 07 intenta apartar C1 & Rechazo X1O\\
+3 & 05 intenta un segundo lugar & Rechazo X2U\\
+4 & Alguien intenta apartar C4 & Rechazo X4B\\
+5 & Llega a C1 su titular & Verificando a Ocupado\\
+6 & 07 aparta C2 y entra el auto 09 & Alerta; seguridad atiende\\
+7 & 0A aparta C3 y no llega & Se libera a los 30 s\\
+8 & Auto en C3 sin identificarse & Alerta a los 10 s\\
+9 & Auto entra a C3 y se va & Regresa a Apartado\\
+10 & Auto en lugar libre & Directo a Ocupado\\
+11 & Ambulancia en C4 & Ocupado sin alerta\\
+12 & Auto particular en C4 & Alerta\\
+13 & Ambulancia en lugar apartado & Ocupado, titular FF\\
+14 & Cancelaciones & Solo el titular cancela\\
+15 & Entran 3 y sale 1 & 2 dentro, 2 libres\\
+16 & Switches y KEY1 & Apartar y cancelar\\
+17 & Comando S & Reporte de todos\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[H]
+\centering
+\footnotesize
+\caption{Pruebas físicas del prototipo.}
+\label{tab:fisicas}
+\begin{tabular}{l>{\raggedright}p{2.9cm}>{\raggedright\arraybackslash}p{3.3cm}}
+\toprule
+\textbf{\#} & \textbf{Procedimiento} & \textbf{Qué debe verse}\\
+\midrule
+F1 & Mano frente a cada sensor & LEDR0--3 encienden; LED rojo\\
+F2 & Mano por entrada y salida & HEX4 sube y baja\\
+F3 & Apartar C1 y esperar 30 s & Amarillo, cuenta 30 a 0, se libera\\
+F4 & Apartar C2, tapar y ``Ya llegué'' & Parpadeo amarillo, luego rojo\\
+F5 & Apartar con un celular, identificarse con otro & Alerta con placas en la app\\
+F6 & Tapar C4 sin identificarse & Alerta a los 10 s\\
+F7 & Sin ESP32, con switches & Sigue funcionando\\
+F8 & Medir la salida de un sensor & 3.3 V libre, 0 V con objeto\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+% ==========================================
+% RESULTADOS
+% ==========================================
+\section{Resultados y análisis}
+
+\subsection{Simulación}
+
+\escribe{las 40 comprobaciones pasaron sin errores; describe la Figura \ref{fig:simulacion}.}
+
+\begin{figure}[H]
+    \centering
+    \figura{figuras/fig4_simulacion.png}{\linewidth}
+    \caption{\escribe{pie de la captura de Active-HDL.}}
+    \label{fig:simulacion}
+\end{figure}
+
+\subsection{Prototipo físico}
+
+\escribe{resultados de las pruebas F1 a F8 y lo que se ve en la Figura \ref{fig:prototipo}.}
+
+\begin{figure}[H]
+    \centering
+    \figura{figuras/fig5_prototipo.jpg}{\linewidth}
+    \caption{\escribe{pie de la foto del prototipo funcionando.}}
+    \label{fig:prototipo}
+\end{figure}
+
+\subsection{Recursos de la FPGA}
+
+\escribe{analiza la Tabla \ref{tab:recursos} (Quartus: Flow Summary y Fmax).}
+
+\begin{table}[H]
+\centering
+\small
+\caption{Recursos usados en la MAX 10.}
+\label{tab:recursos}
+\begin{tabular}{lrrr}
+\toprule
+\textbf{Recurso} & \textbf{Usado} & \textbf{Total} & \textbf{\%}\\
+\midrule
+Elementos lógicos & \pend & 49\,760 & \pend\\
+Registros & \pend & -- & --\\
+Pines & 107 & \pend & \pend\\
+Fmax (MHz) & \pend & 50 req. & --\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Análisis cuantitativo de tiempos}
+
+\escribe{analiza las Tablas \ref{tab:tiempos} y \ref{tab:latencias}: la FPGA decide en microsegundos, el UART tarda menos de 1 ms y casi toda la espera viene de la consulta de 1 s de la app.}
+
+\begin{table}[H]
+\centering
+\small
+\caption{Parámetros temporales del sistema.}
+\label{tab:tiempos}
+\begin{tabular}{lc}
+\toprule
+\textbf{Parámetro} & \textbf{Valor}\\
+\midrule
+Frecuencia del reloj & 50 MHz\\
+Periodo del reloj & 20 ns\\
+Velocidad UART & 115\,200 baudios\\
+Ciclos por bit & 434\\
+Tiempo por bit & 8.68 $\mu$s\\
+Tiempo por trama & 86.8 $\mu$s\\
+Error de baud rate & 0.0064\%\\
+Comando \texttt{R105} + fin de línea & 0.43 ms\\
+Respuesta \texttt{E1R05} + fin de línea & 0.52 ms\\
+Decisión en la FPGA & $<$ 1 $\mu$s\\
+Filtro de sensores & 50 ms\\
+Consulta de la app & 1 s\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[H]
+\centering
+\small
+\caption{Latencias medidas (10 repeticiones).}
+\label{tab:latencias}
+\begin{tabular}{>{\raggedright}p{3.8cm}cc}
+\toprule
+\textbf{Medición} & \textbf{Prom.} & \textbf{Máx.}\\
+\midrule
+Tocar ``Apartar'' hasta LED amarillo & \pend & \pend\\
+Tapar el sensor hasta aviso en la app & \pend & \pend\\
+Duración real de la reserva & \pend & \pend\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Análisis comparativo}
+
+\escribe{comparación cualitativa con la Tabla \ref{tab:comparativa} y cuantitativa con cifras que tengan fuente (por ejemplo, 92.4\% de aciertos y 3.2 s de latencia de la lectura de placas con ESP32-CAM \cite{farfan}). Explica la originalidad.}
+
+\end{multicols}
+
+\begin{table}[H]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\caption{Comparación cualitativa con soluciones existentes.}
+\label{tab:comparativa}
+\begin{tabular}{>{\raggedright}p{2.7cm}>{\raggedright}p{1.5cm}>{\raggedright}p{1.8cm}>{\raggedright}p{1.9cm}>{\raggedright}p{2.3cm}>{\raggedright}p{2.3cm}>{\raggedright\arraybackslash}p{2.3cm}}
+\toprule
+\textbf{Solución} & \textbf{Detección por cajón} & \textbf{Indicador por cajón} & \textbf{Reserva desde app} & \textbf{Verifica quién se estaciona} & \textbf{Prioridad ambulancias} & \textbf{Procesamiento central}\\
+\midrule
+Guiado comercial (Indect) \cite{indect} & Sí & Sí (LED) & No & No & No (solo discapacidad) & Controlador comercial\\
+App de reserva (SpotHero) \cite{spothero} & No & No & Sí (por estacionamiento) & Pase digital en la entrada & No & Servidor en la nube\\
+ANPR hospitalario \cite{ouh,skidata} & No & No & No & Sí, en entrada y salida & No & Servidor y cámaras\\
+FPGA académicos \cite{kaur,nathan,vinod} & Sí & Sí (LED o LCD) & No & No & No & FPGA\\
+IoT + app \cite{almamun} & Sí & Pantalla & No & No & No & Micro\-controlador\\
+ESP32-CAM + OCR \cite{farfan} & No & No & No & Sí, por placa & No & ESP32 y PC\\
+\textbf{Este proyecto} & \textbf{Sí} & \textbf{Sí (RGB, 5 estados)} & \textbf{Sí, por cajón, 30 s} & \textbf{Sí, en el cajón, 10 s} & \textbf{Sí (exclusivo y prioridad)} & \textbf{FPGA}\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{multicols}{2}
+
+\subsection{Limitaciones}
+
+\escribe{identificación que depende del conductor, alcance de 1--2 cm del TCRT5000, consulta de 1 s, API sin contraseña, 4 cajones (el protocolo admite 8) y el aviso de fanout de OpenLane.}
+
+% ==========================================
+% LAYOUT
+% ==========================================
+\section{Implementación física en SKY130}
+
+\escribe{cómo se adaptó el top (\texttt{estacionamiento\_asic}) y se llevó por OpenLane \cite{openlane} con el PDK SKY130 \cite{sky130}; analiza la Tabla \ref{tab:layout} y las Figuras \ref{fig:layout} y \ref{fig:celdas}.}
+
+\begin{table}[H]
+\centering
+\small
+\caption{Resultados de OpenLane (corrida \texttt{prueba1}).}
+\label{tab:layout}
+\begin{tabular}{lc}
+\toprule
+\textbf{Métrica} & \textbf{Resultado}\\
+\midrule
+Área del dado & 0.111 mm$^2$\\
+Celdas después de síntesis & 3932\\
+Redes & 4672\\
+Reloj & 50 MHz (20 ns)\\
+WNS / TNS con parásitos & 0 ns / 0 ns\\
+DRC (Magic) & 0 violaciones\\
+LVS (Netgen) & Limpio\\
+Antena & 0 violaciones\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[H]
+    \centering
+    \figura{figuras/fig6_layout_completo.png}{\linewidth}
+    \caption{Layout completo del chip \texttt{estacionamiento\_asic} en SKY130, visto en Magic.}
+    \label{fig:layout}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \figura{figuras/fig7_layout_detalle.png}{\linewidth}
+    \caption{Detalle de celdas estándar expandidas: transistores, contactos y línea VPWR.}
+    \label{fig:celdas}
+\end{figure}
+
+\section{Conclusiones y trabajo futuro}
+
+\escribe{una conclusión por objetivo, con su evidencia (simulación, pruebas físicas, layout); separa lo logrado de lo que falta.}
+
+\escribe{trabajo futuro concreto: cámara de lectura de placas que, al pasar un cajón a Verificando, lee la placa y envía automáticamente \texttt{V k hh} a la FPGA sin cambiar su lógica \cite{farfan}; sensores para autos reales; notificaciones inmediatas; contraseña en la API; historial de sanciones.}
+
+\end{multicols}
+
+\begin{thebibliography}{99}
+
+\bibitem{lin}
+T. Lin, H. Rivano y F. Le Mouël,
+``A survey of smart parking solutions,''
+\textit{IEEE Transactions on Intelligent Transportation Systems},
+vol. 18, no. 12, pp. 3229--3253, 2017,
+doi: 10.1109/TITS.2017.2685143.
+
+\bibitem{inrix}
+INRIX,
+``Searching for parking costs Americans \$73 billion a year,''
+comunicado de prensa, jul. 2017. [En línea].
+Disponible en:
+\url{https://inrix.com/press-releases/parking-pain-us/}
+
+\bibitem{which}
+A. Studman,
+``Sick pay: Hospital parking charges rise by 10\% in one year,''
+\textit{Which?}, dic. 2019. [En línea].
+Disponible en:
+\url{https://www.which.co.uk/news/article/sick-pay-hospital-parking-charges-rise-by-10-in-one-year-aqpRm5k0fySK}
+
+\bibitem{vumc}
+Vanderbilt Health News,
+``Reminder: To help our patients, employees should park in designated spaces,''
+\textit{VUMC News}, dic. 2021. [En línea].
+Disponible en:
+\url{https://news.vumc.org/2021/12/15/reminder-to-help-our-patients-employees-should-park-in-designated-spaces/}
+
+\bibitem{fahim}
+A. Fahim, M. Hasan y M. A. Chowdhury,
+``Smart parking systems: Comprehensive review based on various aspects,''
+\textit{Heliyon}, vol. 7, no. 5, e07050, 2021,
+doi: 10.1016/j.heliyon.2021.e07050.
+
+\bibitem{indect}
+AviationPros,
+``San Diego International Airport unveils Indect's parking guidance system in new Terminal 2 parking plaza,''
+jun. 2018. [En línea].
+Disponible en:
+\url{https://www.aviationpros.com/airports/press-release/12418473/indect-usa-san-diego-international-airport-unveils-indects-parking-guidance-system-in-new-terminal-2-parking-plaza}
+
+\bibitem{spothero}
+SpotHero,
+``How SpotHero works.'' [En línea].
+Disponible en:
+\url{https://spothero.com/faq}
+
+\bibitem{ouh}
+Oxford University Hospitals NHS Foundation Trust,
+``Automatic Number Plate Recognition (ANPR) parking.'' [En línea].
+Disponible en:
+\url{https://www.ouh.nhs.uk/patient-guide/transport-costs/anpr/}
+
+\bibitem{skidata}
+SKIDATA,
+``Hospital parking management system.'' [En línea].
+Disponible en:
+\url{https://www.skidata.com/hospital-parking-management-system-skidata-full-stack}
+
+\bibitem{kaur}
+R. Kaur y B. Singh,
+``Design and implementation of car parking system on FPGA,''
+\textit{International Journal of VLSI Design \& Communication Systems},
+vol. 4, no. 3, 2013, doi: 10.5121/vlsic.2013.4307.
+
+\bibitem{nathan}
+S. K. Kasivishva Nathan y N. Ahmad,
+``Smart car parking system on FPGA for time efficient,''
+\textit{Evolution in Electrical and Electronic Engineering},
+vol. 4, no. 1, pp. 494--500, 2023.
+
+\bibitem{vinod}
+D. Vinod y R. K. Megalingam,
+``Automatic car parking system on FPGA using Verilog,''
+en \textit{2025 International Conference on Robotics and Mechatronics (ICRM)}, 2025,
+doi: 10.1109/ICRM66809.2025.11349072.
+
+\bibitem{almamun}
+A. Al Mamun, A. Hasib, A. S. M. Mussa, R. Hossen y A. Rahman,
+``IoT-enabled smart car parking system through integrated sensors and mobile applications,''
+arXiv:2412.10774, 2024.
+
+\bibitem{farfan}
+F. A. Farfán Prado, W. C. Pérez Campos, S. A. Carreño Tacuri y F. D. Cabrera Alva,
+``Design of a communication system images for identification of vehicle plates,''
+arXiv:2502.16909, 2025.
+
+\bibitem{terasic}
+Terasic Technologies,
+\textit{DE10-Lite User Manual}. [En línea].
+Disponible en:
+\url{https://www.terasic.com.tw/cgi-bin/page/archive.pl?Language=English&No=1021}
+
+\bibitem{tcrt5000}
+Vishay Semiconductors,
+\textit{TCRT5000, TCRT5000L Reflective Optical Sensor with Transistor Output},
+hoja de datos, doc. 83760, rev. 1.7, 2009. [En línea].
+Disponible en:
+\url{https://www.vishay.com/en/product/83760/}
+
+\bibitem{esp32}
+Espressif Systems,
+\textit{ESP32 Series Datasheet}. [En línea].
+Disponible en:
+\url{https://www.espressif.com/sites/default/files/documentation/esp32_datasheet_en.pdf}
+
+\bibitem{appinventor}
+Massachusetts Institute of Technology,
+\textit{MIT App Inventor}. [En línea].
+Disponible en:
+\url{https://appinventor.mit.edu}
+
+\bibitem{openlane}
+The OpenROAD Project,
+\textit{OpenLane Documentation}. [En línea].
+Disponible en:
+\url{https://openlane.readthedocs.io}
+
+\bibitem{sky130}
+SkyWater Technology y Google,
+\textit{SkyWater SKY130 PDK Documentation}. [En línea].
+Disponible en:
+\url{https://skywater-pdk.readthedocs.io}
+
+\end{thebibliography}
+
+\end{document}

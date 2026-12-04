@@ -1,0 +1,63 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1360" height="600" viewBox="0 0 1360 600" font-family="Arial, Helvetica, sans-serif">
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#333"/></marker></defs>
+<rect width="1360" height="600" fill="#fff"/>
+
+<!-- ============ a) Receptor ============ -->
+<text x="30" y="34" font-size="24" font-weight="bold" fill="#111">a) Receptor</text>
+<g stroke-width="2.5" fill="#E6EEF8" stroke="#2F5597">
+<rect x="30" y="120" width="210" height="96" rx="14"/>
+<rect x="380" y="120" width="210" height="96" rx="14"/>
+<rect x="730" y="120" width="210" height="96" rx="14"/>
+<rect x="1080" y="120" width="210" height="96" rx="14"/>
+</g>
+<g font-size="24" font-weight="bold" fill="#111" text-anchor="middle">
+<text x="135" y="161">ESPERA</text><text x="485" y="161">INICIO</text><text x="835" y="161">DATOS</text><text x="1185" y="161">PARO</text>
+</g>
+<g font-size="17" fill="#444" text-anchor="middle">
+<text x="135" y="192">línea en reposo (1)</text><text x="485" y="192">espera medio bit</text><text x="835" y="192">8 bits, LSB primero</text><text x="1185" y="192">revisa el bit de paro</text>
+</g>
+<g stroke="#333" stroke-width="2.2" fill="none">
+<line x1="135" y1="56" x2="135" y2="116" marker-end="url(#a)"/>
+<line x1="244" y1="150" x2="376" y2="150" marker-end="url(#a)"/>
+<line x1="376" y1="190" x2="244" y2="190" marker-end="url(#a)"/>
+<line x1="594" y1="174" x2="726" y2="174" marker-end="url(#a)"/>
+<path d="M800 116 C795 58, 875 58, 870 112" marker-end="url(#a)"/>
+<line x1="944" y1="168" x2="1076" y2="168" marker-end="url(#a)"/>
+<path d="M1185 220 L1185 290 L100 290 L100 222" marker-end="url(#a)"/>
+</g>
+<g font-size="19" fill="#333" text-anchor="middle">
+<text x="160" y="84" text-anchor="start">reset</text>
+<text x="310" y="140">rx = 0</text>
+<text x="310" y="238">rx = 1 (ruido)</text>
+<text x="660" y="140">217 ciclos</text>
+<text x="660" y="163">y rx = 0</text>
+<text x="835" y="48">434 ciclos por bit</text>
+<text x="1010" y="156">8.º bit</text>
+<text x="640" y="280">434 ciclos; si rx = 1 se entrega el byte (rx_valido = 1)</text>
+</g>
+
+<!-- ============ b) Transmisor ============ -->
+<text x="30" y="380" font-size="24" font-weight="bold" fill="#111">b) Transmisor</text>
+<g stroke-width="2.5" fill="#E6EEF8" stroke="#2F5597">
+<rect x="380" y="440" width="210" height="96" rx="14"/>
+<rect x="730" y="440" width="290" height="96" rx="14"/>
+</g>
+<g font-size="24" font-weight="bold" fill="#111" text-anchor="middle">
+<text x="485" y="481">LIBRE</text><text x="875" y="481">TRANSMITIENDO</text>
+</g>
+<g font-size="17" fill="#444" text-anchor="middle">
+<text x="485" y="512">tx = 1, tx_ocupado = 0</text><text x="875" y="512">inicio, 8 datos y paro</text>
+</g>
+<g stroke="#333" stroke-width="2.2" fill="none">
+<line x1="485" y1="390" x2="485" y2="436" marker-end="url(#a)"/>
+<line x1="594" y1="470" x2="726" y2="470" marker-end="url(#a)"/>
+<line x1="726" y1="510" x2="594" y2="510" marker-end="url(#a)"/>
+<path d="M840 436 C835 382, 915 382, 910 432" marker-end="url(#a)"/>
+</g>
+<g font-size="19" fill="#333" text-anchor="middle">
+<text x="510" y="418" text-anchor="start">reset</text>
+<text x="660" y="460">tx_iniciar</text>
+<text x="660" y="568">terminó el bit de paro</text>
+<text x="875" y="374">1 bit cada 434 ciclos (10 bits)</text>
+</g>
+</svg>

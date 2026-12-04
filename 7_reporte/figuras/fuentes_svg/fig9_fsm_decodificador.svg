@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1360" height="640" viewBox="0 0 1360 640" font-family="Arial, Helvetica, sans-serif">
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#333"/></marker></defs>
+<rect width="1360" height="640" fill="#fff"/>
+
+<g stroke-width="2.5" fill="#E6EEF8" stroke="#2F5597">
+<rect x="40" y="140" width="210" height="96" rx="14"/>
+<rect x="390" y="140" width="210" height="96" rx="14"/>
+<rect x="740" y="140" width="210" height="96" rx="14"/>
+<rect x="1090" y="140" width="210" height="96" rx="14"/>
+<rect x="1090" y="400" width="210" height="96" rx="14"/>
+</g>
+<g font-size="24" font-weight="bold" fill="#111" text-anchor="middle">
+<text x="145" y="181">LETRA</text><text x="495" y="181">CAJÓN</text><text x="845" y="181">ID_ALTO</text><text x="1195" y="181">ID_BAJO</text><text x="1195" y="441">FIN</text>
+</g>
+<g font-size="17" fill="#444" text-anchor="middle">
+<text x="145" y="212">tipo de comando</text><text x="495" y="212">número de cajón</text><text x="845" y="212">dígito alto del ID</text><text x="1195" y="212">dígito bajo del ID</text><text x="1195" y="472">espera el salto de línea</text>
+</g>
+
+<g stroke="#333" stroke-width="2.2" fill="none">
+<!-- reset -->
+<line x1="110" y1="40" x2="110" y2="136" marker-end="url(#a)"/>
+<!-- avance normal -->
+<line x1="254" y1="188" x2="386" y2="188" marker-end="url(#a)"/>
+<line x1="604" y1="188" x2="736" y2="188" marker-end="url(#a)"/>
+<line x1="954" y1="188" x2="1086" y2="188" marker-end="url(#a)"/>
+<line x1="1195" y1="240" x2="1195" y2="396" marker-end="url(#a)"/>
+<!-- K: del cajón a FIN -->
+<path d="M495 240 L495 430 L1086 430" marker-end="url(#a)"/>
+<!-- S: de LETRA a FIN -->
+<path d="M180 240 L180 470 L1086 470" marker-end="url(#a)"/>
+<!-- FIN regresa a LETRA -->
+<path d="M1195 500 L1195 560 L20 560 L20 200 L36 200" marker-end="url(#a)"/>
+</g>
+<!-- caracter invalido (punteado) -->
+<g stroke="#8A8A8A" stroke-width="2" fill="none" stroke-dasharray="8 6">
+<path d="M1195 136 L1195 96 L210 96 L210 132" marker-end="url(#a)"/>
+<line x1="495" y1="136" x2="495" y2="96"/>
+<line x1="845" y1="136" x2="845" y2="96"/>
+</g>
+
+<g font-size="19" fill="#333" text-anchor="middle">
+<text x="125" y="70" text-anchor="start">reset</text>
+<text x="700" y="84" fill="#666">carácter inválido en CAJÓN, ID_ALTO o ID_BAJO: se descarta</text>
+<text x="320" y="176">R, C, V o K</text>
+<text x="670" y="176">1 a 8</text>
+<text x="1020" y="176">hex (0-F)</text>
+<text x="1210" y="324" text-anchor="start">hex (0-F)</text>
+<text x="790" y="420">1 a 8 (comando K)</text>
+<text x="790" y="460">S (pedir estado)</text>
+<text x="600" y="594">'\n': ejecuta el comando (cmd_valido = 1)</text>
+<text x="600" y="620">cualquier otro carácter: lo descarta</text>
+</g>
+</svg>
