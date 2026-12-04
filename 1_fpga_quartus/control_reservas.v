@@ -1,20 +1,4 @@
-// ============================================================================
-// control_reservas.v
-// Decide si una solicitud de la app se acepta o se rechaza.
-//
-// Apartar (R): se acepta solo si
-//   - el número de cajón existe,
-//   - el ID de usuario es válido (no 00 ni el de ambulancia),
-//   - el cajón NO es exclusivo de ambulancias,
-//   - el cajón está DISPONIBLE,
-//   - ese usuario no tiene ya otro lugar apartado (1 reserva por usuario).
-// Cancelar (C): solo el titular puede cancelar, y solo si sigue APARTADO.
-//
-// Motivos de rechazo (ASCII, se mandan a la app):
-//   'I' = cajón o ID inválido        'B' = cajón exclusivo de ambulancias
-//   'O' = el cajón no está libre     'U' = el usuario ya tiene otra reserva
-//   'C' = no se puede cancelar (no es el titular o ya no está apartado)
-// ============================================================================
+
 module control_reservas #(
     parameter           N                  = 4,
     parameter [N-1:0]   MASCARA_AMBULANCIA = 4'b1000,
@@ -22,16 +6,16 @@ module control_reservas #(
 )(
     input  wire           clk,
     input  wire           reset,
-    input  wire           solicitud,        // pulso
-    input  wire           es_cancelacion,   // 0 = apartar, 1 = cancelar
-    input  wire [2:0]     cajon,            // 0 .. N-1
+    input  wire           solicitud,        
+    input  wire           es_cancelacion,   
+    input  wire [2:0]     cajon,           
     input  wire [7:0]     id_usuario,
     input  wire [3*N-1:0] estados,
     input  wire [8*N-1:0] ids_reserva,
-    output reg  [N-1:0]   reservar,         // pulsos (uno por cajón)
-    output reg  [N-1:0]   cancelar,         // pulsos (uno por cajón)
-    output reg  [7:0]     id_aprobado,      // ID que acompaña al pulso
-    output reg            rechazo,          // pulso
+    output reg  [N-1:0]   reservar,         
+    output reg  [N-1:0]   cancelar,        
+    output reg  [7:0]     id_aprobado,     
+    output reg            rechazo,          
     output reg  [2:0]     rechazo_cajon,
     output reg  [7:0]     rechazo_motivo
 );
@@ -40,7 +24,7 @@ module control_reservas #(
     localparam RESERVADO   = 3'd1;
     localparam VERIFICANDO = 3'd2;
 
-    // ---- Información del cajón solicitado y del usuario ----
+    
     reg [2:0] estado_sel;
     reg [7:0] id_sel;
     reg       es_ambulancia;
@@ -64,7 +48,6 @@ module control_reservas #(
         end
     end
 
-    // ---- Decisión ----
     always @(posedge clk or posedge reset) begin
         if (reset) begin
             reservar       <= {N{1'b0}};
