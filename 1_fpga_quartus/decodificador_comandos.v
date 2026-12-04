@@ -1,39 +1,22 @@
-// ============================================================================
-// decodificador_comandos.v
-// Convierte los bytes ASCII que manda el ESP32 (desde la app) en comandos.
-// Cada comando termina con '\n' (el '\r' se ignora, así que Serial.println()
-// del ESP32 funciona directo).
-//
-//   R k hh   -> apartar el cajón k para el usuario hh       ej. "R105\n"
-//   C k hh   -> cancelar la reserva del cajón k (usuario hh) ej. "C105\n"
-//   V k hh   -> se identificó el vehículo hh en el cajón k   ej. "V105\n"
-//   K k      -> seguridad atendió la alerta del cajón k      ej. "K2\n"
-//   S        -> mandar el estado de todos los cajones        ej. "S\n"
-//
-//   k  = número de cajón, '1' .. '8'  (se entrega como índice 0 .. 7)
-//   hh = ID del usuario en hexadecimal, 2 dígitos (01 .. FE). FF = ambulancia.
-//
-// Si llega algo con formato incorrecto se descarta.
-// ============================================================================
+
 module decodificador_comandos (
     input  wire       clk,
     input  wire       reset,
     input  wire [7:0] rx_dato,
     input  wire       rx_valido,
-    output reg        cmd_valido,    // pulso de 1 ciclo
+    output reg        cmd_valido,   
     output reg  [2:0] cmd_tipo,
-    output reg  [2:0] cmd_cajon,     // 0 .. 7
+    output reg  [2:0] cmd_cajon,     
     output reg  [7:0] cmd_id
 );
 
-    // Tipos de comando (deben coincidir con sistema_principal.v)
+  
     localparam CMD_RESERVAR  = 3'd0;
     localparam CMD_CANCELAR  = 3'd1;
     localparam CMD_VERIFICAR = 3'd2;
     localparam CMD_ATENDER   = 3'd3;
     localparam CMD_ESTADO    = 3'd4;
 
-    // Qué carácter se espera
     localparam P_LETRA   = 3'd0;
     localparam P_CAJON   = 3'd1;
     localparam P_ID_ALTO = 3'd2;
@@ -45,7 +28,7 @@ module decodificador_comandos (
     reg [2:0] cajon_tmp;
     reg [7:0] id_tmp;
 
-    // Convierte un carácter hexadecimal a número: {válido, valor}
+
     function [4:0] hex_a_bin;
         input [7:0] c;
         begin
@@ -76,7 +59,7 @@ module decodificador_comandos (
         else begin
             cmd_valido <= 1'b0;
 
-            if (rx_valido && (rx_dato != 8'h0D)) begin   // ignora '\r'
+            if (rx_valido && (rx_dato != 8'h0D)) begin   
                 case (paso)
                     P_LETRA: begin
                         id_tmp    <= 8'h00;
@@ -87,13 +70,13 @@ module decodificador_comandos (
                             "V": begin tipo_tmp <= CMD_VERIFICAR; paso <= P_CAJON; end
                             "K": begin tipo_tmp <= CMD_ATENDER;   paso <= P_CAJON; end
                             "S": begin tipo_tmp <= CMD_ESTADO;    paso <= P_FIN;   end
-                            default: paso <= P_LETRA;            // basura: se ignora
+                            default: paso <= P_LETRA;           
                         endcase
                     end
 
                     P_CAJON: begin
                         if ((rx_dato >= "1") && (rx_dato <= "8")) begin
-                            cajon_tmp <= rx_dato[2:0] - 3'd1;    // '1' -> 0 ... '8' -> 7
+                            cajon_tmp <= rx_dato[2:0] - 3'd1;   
                             if (tipo_tmp == CMD_ATENDER)
                                 paso <= P_FIN;
                             else
@@ -122,7 +105,7 @@ module decodificador_comandos (
                     end
 
                     P_FIN: begin
-                        if (rx_dato == 8'h0A) begin              // '\n': comando completo
+                        if (rx_dato == 8'h0A) begin            
                             cmd_valido <= 1'b1;
                             cmd_tipo   <= tipo_tmp;
                             cmd_cajon  <= cajon_tmp;
