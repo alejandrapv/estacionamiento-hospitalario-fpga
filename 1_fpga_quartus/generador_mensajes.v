@@ -1,24 +1,4 @@
-// ============================================================================
-// generador_mensajes.v
-// Arma los mensajes ASCII que la FPGA le manda al ESP32 (y este a la app).
-// Cada mensaje termina con '\n'.
-//
-//   E k s hh  -> el cajón k cambió al estado s, titular hh
-//                s: D = disponible, R = apartado, V = verificando,
-//                   O = ocupado,    A = alerta
-//                hh: 00 = sin titular, FF = ambulancia
-//                ej. "E1R05" = el cajón 1 quedó apartado por el usuario 05
-//   A k hh    -> ¡ALERTA DE SEGURIDAD! auto no autorizado en el cajón k.
-//                hh = ID del auto infractor (00 = no se identificó)
-//   T k dd    -> segundos que le quedan a la reserva del cajón k (cada 1 s)
-//   X k m     -> se rechazó una solicitud para el cajón k, motivo m
-//                (I, B, O, U, C; ver control_reservas.v)
-//   P o d     -> contador de la entrada: o = autos dentro, d = lugares libres
-//
-// Funciona con banderas "pendiente": cada evento levanta una bandera y,
-// cuando el UART está libre, se manda el mensaje de mayor prioridad.
-// Al reiniciar (y con el comando S) se manda el estado de todo.
-// ============================================================================
+
 module generador_mensajes #(
     parameter N = 4
 )(
@@ -34,7 +14,7 @@ module generador_mensajes #(
     input  wire [7:0]     rechazo_motivo,
     input  wire [3:0]     autos_dentro,
     input  wire [3:0]     lugares_libres,
-    input  wire           enviar_todo,     // pulso (comando S)
+    input  wire           enviar_todo,    
     input  wire           tx_ocupado,
     output reg  [7:0]     tx_dato,
     output reg            tx_iniciar
@@ -51,8 +31,8 @@ module generador_mensajes #(
     localparam G_ESPERA_INICIO = 2'd2;
     localparam G_ESPERA_FIN    = 2'd3;
 
-    // ---------------- funciones de ayuda ----------------
-    function [7:0] hex_ascii;           // 0..15 -> '0'..'9','A'..'F'
+    
+    function [7:0] hex_ascii;          
         input [3:0] v;
         begin
             if (v < 4'd10) hex_ascii = 8'h30 + v;
@@ -73,13 +53,12 @@ module generador_mensajes #(
             endcase
         end
     endfunction
-
-    // ---------------- registros ----------------
-    reg [N-1:0]   pend_e;        // cambio de estado pendiente por cajón
-    reg [N-1:0]   pend_a;        // alerta pendiente por cajón
-    reg [N-1:0]   pend_t;        // tiempo restante pendiente por cajón
-    reg           pend_x;        // rechazo pendiente
-    reg           pend_p;        // contador pendiente
+    
+    reg [N-1:0]   pend_e;       
+    reg [N-1:0]   pend_a;       
+    reg [N-1:0]   pend_t;        
+    reg           pend_x;        
+    reg           pend_p;       
     reg [2:0]     x_cajon;
     reg [7:0]     x_motivo;
     reg [3*N-1:0] estados_prev;
@@ -90,7 +69,6 @@ module generador_mensajes #(
     reg [2:0] idx;
     reg [1:0] g_est;
 
-    // ---------------- busca el primer pendiente de cada tipo ----------------
     reg     hay_e, hay_a, hay_t;
     reg [2:0] k_e, k_a, k_t;
     integer j;
@@ -99,7 +77,7 @@ module generador_mensajes #(
         hay_e = 1'b0;  k_e = 3'd0;
         hay_a = 1'b0;  k_a = 3'd0;
         hay_t = 1'b0;  k_t = 3'd0;
-        for (j = N-1; j >= 0; j = j - 1) begin     // al revés: gana el índice menor
+        for (j = N-1; j >= 0; j = j - 1) begin    
             if (pend_e[j]) begin hay_e = 1'b1; k_e = j; end
             if (pend_a[j]) begin hay_a = 1'b1; k_a = j; end
             if (pend_t[j]) begin hay_t = 1'b1; k_t = j; end
@@ -111,12 +89,12 @@ module generador_mensajes #(
     wire [7:0] id_a  = ids_intruso[8*k_a +: 8];
     wire [5:0] seg_t = restantes[6*k_t +: 6];
 
-    // ---------------- máquina que arma y manda los mensajes ----------------
+   
     integer m;
 
     always @(posedge clk or posedge reset) begin
         if (reset) begin
-            pend_e       <= {N{1'b1}};   // al arrancar se reporta todo
+            pend_e       <= {N{1'b1}};   
             pend_a       <= {N{1'b0}};
             pend_t       <= {N{1'b0}};
             pend_x       <= 1'b0;
@@ -198,12 +176,12 @@ module generador_mensajes #(
                     end
                 end
 
-                G_ESPERA_INICIO: begin           // espera a que el UART lo tome
+                G_ESPERA_INICIO: begin           
                     if (tx_ocupado)
                         g_est <= G_ESPERA_FIN;
                 end
 
-                G_ESPERA_FIN: begin              // espera a que termine el byte
+                G_ESPERA_FIN: begin              
                     if (!tx_ocupado) begin
                         if (idx == largo - 1'b1)
                             g_est <= G_ELEGIR;
@@ -215,8 +193,7 @@ module generador_mensajes #(
                 end
             endcase
 
-            // ---- Detección de eventos (va al final para que una bandera que
-            //      se levanta en el mismo ciclo en que se borra no se pierda)
+        
             estados_prev <= estados;
             autos_prev   <= autos_dentro;
 
